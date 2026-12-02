@@ -303,10 +303,13 @@ export const register: Register = (on, options) => {
       const fullAt = FULL_AT + (hasCtx ? CTX_FULL : 0)
       // Between COMPACT_AT and fullAt the band stays one row, in short words.
       const compact = columns >= COMPACT_AT && columns < fullAt
-      const isWide = kind === 'wide' || compact
-      const cells = compact ? COMPACT_CELLS : kind === 'tight' ? TIGHT_CELLS : CELLS
+      // Narrower than that, a drawing surface keeps the one row and lets it scroll sideways;
+      // the terminal can't scroll, so it keeps the stacked blocks.
+      const scrolling = Svg !== null && columns < COMPACT_AT
+      const isWide = kind === 'wide' || compact || scrolling
+      const cells = compact ? COMPACT_CELLS : scrolling ? CELLS : kind === 'tight' ? TIGHT_CELLS : CELLS
       const ctx: Window[] =
-        view && hasCtx && (columns >= fullAt || columns >= COMPACT_AT + CTX_COMPACT)
+        view && hasCtx && (scrolling || columns >= fullAt || columns >= COMPACT_AT + CTX_COMPACT)
           ? [{ kind: 'context', percentUsed: Math.min(100, (view.tokens / view.window) * 100), note: compact ? tok(view.tokens) : `${tok(view.tokens)}/${tok(view.window)}` }]
           : []
       const list = [...saved, ...ctx]
@@ -400,7 +403,7 @@ export const register: Register = (on, options) => {
       // Before the first reply there is no cache to show: today's band, as it was.
       if (!view) {
         return (
-          <Box flexDirection="row" paddingX={1}>
+          <Box flexDirection="row" paddingX={1} overflowX={scrolling ? 'scroll' : undefined}>
             {label}
             {usage}
           </Box>
@@ -452,7 +455,7 @@ export const register: Register = (on, options) => {
       let rows
       if (isWide) {
         rows = (
-          <Box key="row" flexDirection="row" paddingX={1} alignItems="center">
+          <Box key="row" flexDirection="row" paddingX={1} alignItems="center" overflowX={scrolling ? 'scroll' : undefined}>
             {label}
             {usage}
             {open ? null : (

@@ -39,7 +39,27 @@ test('the band shows percent left for each window once a reading lands', async (
   }
 })
 
-test('in a narrow band each window stacks, with percent left and reset time on their own lines', async ($, on) => {
+test('in a narrow terminal band each window stacks, with percent left and reset time on their own lines', async ($, on) => {
+  mock.store(on)
+  mock.clock(on, { now: Date.parse('2098-12-31T22:00:00Z') })
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+  on('session.usage', () => ({
+    value: { startedAt: 0, context: { window: 200000 }, rateLimits: WINDOWS },
+  }))
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+
+  const band = await $.ui.mount({
+    plugin: 'ribbon',
+    surface: 'terminal',
+    component: 'AbovePrompt',
+    props: { ...PROPS, bodyColumns: 36 },
+  })
+  expect(await band.find({ text: '42% left' })).toBeDefined()
+  expect(await band.find({ text: 'resets 2h 0m' })).toBeDefined()
+  await band.unmount()
+})
+
+test('on a drawing surface a narrow band stays one row and scrolls sideways', async ($, on) => {
   mock.store(on)
   mock.clock(on, { now: Date.parse('2098-12-31T22:00:00Z') })
   on('session.start', ($, e) => ({ cwd: e.cwd }))
@@ -54,7 +74,8 @@ test('in a narrow band each window stacks, with percent left and reset time on t
     component: 'AbovePrompt',
     props: { ...PROPS, bodyColumns: 36 },
   })
-  expect(await band.find({ text: '42% left' })).toBeDefined()
-  expect(await band.find({ text: 'resets 2h 0m' })).toBeDefined()
+  const tree = JSON.stringify(await band.findAll({ type: 'Box' }))
+  expect(tree).toContain('scroll')
+  expect(await band.find({ text: ' 42% left' })).toBeDefined()
   await band.unmount()
 })

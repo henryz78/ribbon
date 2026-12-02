@@ -63,7 +63,7 @@ test('a cold cache opens the card with the re-cache price, and Hide folds it to 
   await band.unmount()
 })
 
-test('squeezed, the folded cache stacks as a third block, then takes its own row', async ($, on) => {
+test('squeezed, the band stays one row that scrolls sideways, with the card still under it', async ($, on) => {
   mock.store(on)
   mock.clock(on, { now: NOW })
   on('session.start', ($, e) => ({ cwd: e.cwd }))
@@ -72,14 +72,10 @@ test('squeezed, the folded cache stacks as a third block, then takes its own row
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
   await $.classic.SessionStart({ source: 'resume', seconds_since_last_response: WARM_IDLE, context_tokens: 770000, model: 'claude-opus-5-5' })
 
-  const half = await $.ui.mount({ plugin: 'ribbon', surface: 'desktop', component: 'AbovePrompt', props: { ...PROPS, bodyColumns: 53 } })
-  expect(await half.find({ key: 'block' })).toBeDefined()
-  expect(await half.find({ text: '42m left' })).toBeDefined()
-  expect(await half.find({ text: '$0.15' })).toBeDefined()
-  await half.unmount()
-
   const narrow = await $.ui.mount({ plugin: 'ribbon', surface: 'desktop', component: 'AbovePrompt', props: { ...PROPS, bodyColumns: 33 } })
-  expect(await narrow.find({ key: 'cache' })).toBeDefined()
+  expect(await narrow.find({ key: 'row' })).toBeDefined()
+  expect(await narrow.find({ key: 'cache' })).toBeUndefined()
+  expect(await narrow.find({ text: ' 42m left' })).toBeDefined()
   await narrow.press({ key: 'cache-fold' })
   // Narrow's card is the compact one: 38 columns is a 456 px band.
   expect(JSON.stringify(await narrow.find({ key: 'card' }))).toContain('width=\\"456\\"')
