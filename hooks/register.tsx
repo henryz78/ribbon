@@ -301,15 +301,14 @@ export const register: Register = (on, options) => {
       // The context gauge needs the cache's token count, so it comes after the first reply.
       const hasCtx = !!view && view.window > 0
       const fullAt = FULL_AT + (hasCtx ? CTX_FULL : 0)
-      // Between COMPACT_AT and fullAt the band stays one row, in short words.
-      const compact = columns >= COMPACT_AT && columns < fullAt
-      // Narrower than that, a drawing surface keeps the one row and lets it scroll sideways;
-      // the terminal can't scroll, so it keeps the stacked blocks.
-      const scrolling = Svg !== null && columns < COMPACT_AT
-      const isWide = kind === 'wide' || compact || scrolling
-      const cells = compact ? COMPACT_CELLS : scrolling ? CELLS : kind === 'tight' ? TIGHT_CELLS : CELLS
+      // Between COMPACT_AT and fullAt the band stays one row, in short words. Narrower still, a
+      // drawing surface keeps that row (the terminal stacks): a sideways scroller draws its text in
+      // another face, so the row is cut at the edge instead.
+      const compact = (columns >= COMPACT_AT && columns < fullAt) || (Svg !== null && columns < COMPACT_AT)
+      const isWide = kind === 'wide' || compact
+      const cells = compact ? COMPACT_CELLS : kind === 'tight' ? TIGHT_CELLS : CELLS
       const ctx: Window[] =
-        view && hasCtx && (scrolling || columns >= fullAt || columns >= COMPACT_AT + CTX_COMPACT)
+        view && hasCtx && (columns >= fullAt || columns >= COMPACT_AT + CTX_COMPACT)
           ? [{ kind: 'context', percentUsed: Math.min(100, (view.tokens / view.window) * 100), note: compact ? tok(view.tokens) : `${tok(view.tokens)}/${tok(view.window)}` }]
           : []
       const list = [...saved, ...ctx]
@@ -403,7 +402,7 @@ export const register: Register = (on, options) => {
       // Before the first reply there is no cache to show: today's band, as it was.
       if (!view) {
         return (
-          <Box flexDirection="row" paddingX={1} overflowX={scrolling ? 'scroll' : undefined}>
+          <Box flexDirection="row" paddingX={1}>
             {label}
             {usage}
           </Box>
@@ -455,7 +454,7 @@ export const register: Register = (on, options) => {
       let rows
       if (isWide) {
         rows = (
-          <Box key="row" flexDirection="row" paddingX={1} alignItems="center" overflowX={scrolling ? 'scroll' : undefined}>
+          <Box key="row" flexDirection="row" paddingX={1} alignItems="center">
             {label}
             {usage}
             {open ? null : (

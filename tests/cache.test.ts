@@ -63,25 +63,6 @@ test('a cold cache opens the card with the re-cache price, and Hide folds it to 
   await band.unmount()
 })
 
-test('squeezed, the band stays one row that scrolls sideways, with the card still under it', async ($, on) => {
-  mock.store(on)
-  mock.clock(on, { now: NOW })
-  on('session.start', ($, e) => ({ cwd: e.cwd }))
-  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1000000 }, rateLimits: WINDOWS } }))
-  on('classic.SessionStart', () => ({}))
-  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
-  await $.classic.SessionStart({ source: 'resume', seconds_since_last_response: WARM_IDLE, context_tokens: 770000, model: 'claude-opus-5-5' })
-
-  const narrow = await $.ui.mount({ plugin: 'ribbon', surface: 'desktop', component: 'AbovePrompt', props: { ...PROPS, bodyColumns: 33 } })
-  expect(await narrow.find({ key: 'row' })).toBeDefined()
-  expect(await narrow.find({ key: 'cache' })).toBeUndefined()
-  expect(await narrow.find({ text: ' 42m left' })).toBeDefined()
-  await narrow.press({ key: 'cache-fold' })
-  // Narrow's card is the compact one: 38 columns is a 456 px band.
-  expect(JSON.stringify(await narrow.find({ key: 'card' }))).toContain('width=\\"456\\"')
-  await narrow.unmount()
-})
-
 test('the terminal draws the cache as text, with no drawings and no fold button', async ($, on) => {
   mock.store(on)
   mock.clock(on, { now: NOW })
@@ -167,7 +148,7 @@ test('with no transcript to read, the cache keeps its 1-hour length', async ($, 
   await band.unmount()
 })
 
-test('between the compact and full widths the band stays one row, in short words', async ($, on) => {
+test('below the full width the band stays one row in short words, however narrow, and never scrolls or stacks', async ($, on) => {
   mock.store(on)
   mock.clock(on, { now: NOW })
   on('session.start', ($, e) => ({ cwd: e.cwd }))
@@ -176,7 +157,7 @@ test('between the compact and full widths the band stays one row, in short words
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
   await $.classic.SessionStart({ source: 'resume', seconds_since_last_response: WARM_IDLE, context_tokens: 770000, model: 'claude-opus-5-5' })
 
-  for (const bodyColumns of [70, 90]) {
+  for (const bodyColumns of [33, 53, 70, 90]) {
     const band = await $.ui.mount({ plugin: 'ribbon', surface: 'desktop', component: 'AbovePrompt', props: { ...PROPS, bodyColumns } })
     expect(await band.find({ key: 'cache' })).toBeUndefined()
     expect(await band.find({ text: 'USAGE' })).toBeUndefined()
