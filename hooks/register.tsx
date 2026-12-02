@@ -20,7 +20,7 @@ import { OUT_ALERT, clockOf, dateOf, dayPart, runOutOf, toneOf } from './pace'
 // After the first reply it also shows the prompt cache: WARM (red, Robo bobbing)
 // for an hour after the last request, then COLD (blue, Robo frozen) with what the
 // next message costs to re-cache. Hide / Show folds the card; warm starts folded,
-// cold starts open, and a choice holds until the cache flips. Zero token cost:
+// both start folded, and a choice holds until the cache flips. Zero token cost:
 // it reads the engine's own figures and draws.
 
 // Theme keys, so the band's text follows the person's light or dark theme.
@@ -415,9 +415,9 @@ export const register: Register = (on, options) => {
       const mine = mineModel(view)
       const stored = await read($, fold)
       // Folding needs the card, and the card is a drawing: the terminal stays folded.
-      const open = Svg !== null && (stored && stored.mode === mode ? stored.open : cold)
+      const open = Svg !== null && (stored && stored.mode === mode ? stored.open : false)
       const toggle = () =>
-        update($, fold, f => ({ mode, open: !(f && f.mode === mode ? f.open : mode === 'cold') }))
+        update($, fold, f => ({ mode, open: !(f && f.mode === mode ? f.open : false) }))
 
       const badge = Svg
         ? [

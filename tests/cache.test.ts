@@ -39,7 +39,7 @@ test('a warm cache shows Robo, the WARM chip and the minutes left, folded', asyn
   await band.unmount()
 })
 
-test('a cold cache opens the card with the re-cache price, and Hide folds it to one row', async ($, on) => {
+test('a cold cache starts folded with its price on the row; Show opens the card with the re-cache price', async ($, on) => {
   mock.store(on)
   mock.clock(on, { now: NOW })
   on('session.start', ($, e) => ({ cwd: e.cwd }))
@@ -49,6 +49,9 @@ test('a cold cache opens the card with the re-cache price, and Hide folds it to 
   await $.classic.SessionStart({ source: 'resume', seconds_since_last_response: COLD_IDLE, context_tokens: 770000, model: 'claude-opus-5-5' })
 
   const band = await $.ui.mount({ plugin: 'ribbon', surface: 'desktop', component: 'AbovePrompt', props: PROPS })
+  expect(await band.find({ key: 'card' })).toBeUndefined()
+  expect(await band.find({ text: '$6.16' })).toBeDefined()
+  await band.press({ key: 'cache-fold' })
   const card = await band.find({ key: 'card' })
   expect(card).toBeDefined()
   expect(JSON.stringify(card)).toContain('Cache cold. Idle 3d 9h. Next message re-caches 770k tokens.')
@@ -181,7 +184,6 @@ test('a folded cold cache on the short row shows the price, or the idle time for
   await $.classic.SessionStart({ source: 'resume', seconds_since_last_response: COLD_IDLE, context_tokens: 770000, model: 'claude-opus-5-5' })
 
   const band = await $.ui.mount({ plugin: 'ribbon', surface: 'desktop', component: 'AbovePrompt', props: { ...PROPS, bodyColumns: 90 } })
-  await band.press({ key: 'cache-fold' })
   expect(await band.find({ key: 'card' })).toBeUndefined()
   expect(await band.find({ text: '$6.16' })).toBeDefined()
   expect(await band.find({ text: '3d 9h' })).toBeUndefined()
@@ -383,7 +385,8 @@ test('after /model the new model starts cold at its own price, until its first r
   await $.classic.SessionStart({ source: 'resume', seconds_since_last_response: WARM_IDLE, context_tokens: 770000, model: 'claude-opus-5-5' })
 
   const band = await $.ui.mount({ plugin: 'ribbon', surface: 'desktop', component: 'AbovePrompt', props: PROPS })
-  // Cold, so the card opens, with the note about the switch.
+  // Cold, so the row says so; Show opens the card with the note about the switch.
+  await band.press({ key: 'cache-fold' })
   expect(JSON.stringify(await band.find({ key: 'card' }))).toContain('Model switched')
   await band.press({ key: 'cache-fold' })
   expect(await band.find({ text: ' new model' })).toBeDefined()
